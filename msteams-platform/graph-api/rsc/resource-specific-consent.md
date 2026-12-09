@@ -85,7 +85,6 @@ These RSC permissions apply at the team scope. When an agent or app is installed
 | `MeetingParticipantReaction.Read.Group` | Read reactions of participants in channel meetings associated with this team. | Delegated |
 | `ChannelMember.ReadWrite.Group` | Read and write the members of this team's channels. | App-only |
 | `ChannelMember.Read.Group` | Read the members of this team's channels. | App-only |
-| `File.Read.Group` | Read information about the files and folders associated with this team’s channels. | App-only |
 
 ## RSC permissions for chats and meetings
 

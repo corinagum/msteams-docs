@@ -23,7 +23,4 @@ Teams SDK is one of the three key components of the Teams developer workflow, al
 
 ## See also
 
-* Teams SDK reference documentation:
-  * [TypeScript](/javascript/api/teams-sdk-typescript)
-  * [Python](/python/api/msteams-sdk-python)
-  * [.NET](/dotnet/teams-sdk-dotnet)
+* [Teams SDK reference documentation](reference/teams-sdk/index.md)
