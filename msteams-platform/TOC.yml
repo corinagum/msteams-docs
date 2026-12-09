@@ -227,6 +227,8 @@
         href: teams-sdk-migration/migrate-v2-dotnet.md
       - name: From Teams SDK v2 Previews (TypeScript)
         href: teams-sdk-migration/migrate-v2-previews-typescript.md
+    - name: Reference
+      href: reference/teams-sdk/index.md
   - name: Teams developer CLI
     href: teams-developer-cli-overview.md
   - name: Add coding agent support
@@ -1063,14 +1065,8 @@
   - name: Agent activity events and handlers
     href: bots/agent-activity-handler-reference.md
     displayName: Reference, JSON, package
-  - name: Teams SDK for .NET
-    href: /dotnet/teams-sdk-dotnet
-    displayName: Reference
-  - name: Teams SDK for TypeScript
-    href: /javascript/api/teams-sdk-typescript
-    displayName: Reference
-  - name: Teams SDK for Python
-    href: /python/api/msteams-sdk-python
+  - name: Teams SDK
+    href: reference/teams-sdk/index.md
     displayName: Reference
   - name: Teams Developer CLI
     items:
