@@ -276,6 +276,8 @@ Use `plan.completion()` in TypeScript and Python, or `plan.Completion()` in C#, 
 
 In TypeScript and Python, explicitly await `ctx.stream.close()` if you need to handle final-send errors inside the handler or finish one response before starting another.
 
+A plan completed with the plan's complete method stays at the level of the incoming message. A completion emitted on a stream goes where the stream goes, which in a chat is a thread by default. For more information, see [Stream placement in threads](../../bots/streaming-ux.md#stream-placement-in-threads).
+
 ::: zone pivot="teams-sdk-csharp"
 
 In C#, explicitly finalize the writer with the plan completion activity. Creating a plan or returning from the handler doesn't close the writer.

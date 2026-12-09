@@ -173,7 +173,7 @@ async def handle_message(ctx: ActivityContext[MessageActivity]):
 
 In C#, the modes are `ReplyMode.Combined`, `ReplyMode.Thread`, and `ReplyMode.Quote`.
 
-In a channel, every reply goes in the thread of the user's message, so the mode only decides the quote. The mode affects only the context-level reply method. It doesn't change the context-level send method, quoting a specific message, streams, plans, or the app-level methods.
+In a channel, every reply goes in the thread of the user's message, so the mode only decides the quote. The mode affects only the context-level reply method. It doesn't change the context-level send method, quoting a specific message, plans, or the app-level methods. The app's reply mode controls only the context-level reply method, not streams. You choose placement per stream when you create it, and there's no app-level stream placement setting. For more information, see [Stream placement in threads](../../streaming-ux.md#stream-placement-in-threads).
 
 ## How context-level replies are placed
 

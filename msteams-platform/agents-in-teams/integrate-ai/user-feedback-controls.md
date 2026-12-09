@@ -52,7 +52,7 @@ To include feedback controls on a message, call `AddFeedback()` on its activity 
 
 ```csharp
 MessageActivityInput reply = new MessageActivityInput().AddAIGenerated().AddFeedback();
-await writer.FinalizeResponseAsync(msg, cancellationToken);
+await writer.FinalizeResponseAsync(reply, cancellationToken);
 ```
 
 ::: zone-end

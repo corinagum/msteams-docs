@@ -553,6 +553,8 @@ const mcpTools: RunnableToolFunction<Record<string, unknown>>[] = tools.map((too
 
 Integrate with Teams by forwarding incoming messages to the agent and streaming the response back to the chat interface chunk by chunk.
 
+Starting in Teams SDK 2.3.0, a streamed response to a top-level chat message starts a thread under that message by default, and Adaptive Cards on the final message go in the thread too. To keep the response at the level of the user's message, see [Stream placement in threads](../../bots/streaming-ux.md#stream-placement-in-threads).
+
 ::: zone pivot="teams-sdk-csharp"
 
 ```csharp

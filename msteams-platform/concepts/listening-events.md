@@ -24,7 +24,7 @@ Here are the events that you can start building handlers for:
 | `error`             | Triggered when an unhandled error occurs in your app. Great for diagnostics.   |
 | `activity`          | Triggered for all incoming Teams activities (messages, commands, etc.).        |
 | `activity_response` | Triggered when your app sends a response to an activity. Useful for logging.   |
-| `activity_sent`     | Triggered when an activity is sent (not necessarily in response).              |
+| `activity_sent`     | Triggered when an activity is sent (not necessarily in response), including each chunk and final message of a [streamed response](../bots/streaming-ux.md#stream-placement-in-threads). |
 
 <br/>
 
@@ -42,7 +42,8 @@ Here are the events that you can start building handlers for:
 | `error`             | Triggered when an unhandled error occurs in your app. Great for diagnostics.   |
 | `activity`          | A catch-all for incoming Teams activities (messages, commands, etc.).          |
 | `activity.response` | Triggered when your app sends a response to an activity. Useful for logging.   |
-| `activity.sent`     | Triggered when an activity is sent (not necessarily in response).              |
+| `activity.sent`     | Triggered when an activity is sent (not necessarily in response), including each chunk and final message of a [streamed response](../bots/streaming-ux.md#stream-placement-in-threads). |
+
 ::: zone-end
 
 ### Example 1
