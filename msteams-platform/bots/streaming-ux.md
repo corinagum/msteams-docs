@@ -71,7 +71,7 @@ Rendering:
 
 ## Implement streaming with Teams SDK
 
-The stream is exposed on the incoming message activity context. Use the stream object to send informative updates, emit content chunks, and finalize the response when generation is complete. The SDK handles throttling for you, so you can emit chunks as your model produces them without manually pacing each request. In TypeScript and Python, the SDK closes the context's stream automatically when the handler returns normally, if you haven't closed it explicitly. In C#, you must explicitly close every stream with `writer.FinalizeResponseAsync()`.
+The stream is exposed on the incoming message activity context. Use the stream object to send informative updates, emit content chunks, and finalize the response when generation is complete. The SDK handles throttling for you, so you can emit chunks as your model produces them without manually pacing each request. In C#, the writer paces chunks but doesn't retry a request that the service throttles with `429`. In TypeScript and Python, the SDK closes the context's stream automatically when the handler returns normally, if you haven't closed it explicitly. In C#, you must explicitly close every stream with `writer.FinalizeResponseAsync()`.
 
 ::: zone pivot="teams-sdk-csharp"
 
@@ -151,13 +151,13 @@ For a long-running response, hand off from streaming to ordinary message updates
 
 1. Track elapsed time from the first informative update or response chunk, not from the start of the handler.
 1. Stream normally, then call `writer.FinalizeResponseAsync()` before the limit, for example after nine minutes. Keep track of whether the handoff has occurred separately from the follow-up message ID.
-1. Send one follow-up message with `context.SendAsync()` and retain its returned `SendActivityResponse.Id`. Include only text generated after the handoff, because the finalized streamed message already contains the earlier text.
+1. Send one follow-up message with `context.ReplyAsync()` and `new ReplyOptions { Mode = ReplyMode.Thread }`, so it goes in the same thread as the stream, and retain its returned `SendActivityResponse.Id`. If you created the writer with the match-level placement, use `context.SendAsync()` instead. Include only text generated after the handoff, because the finalized streamed message already contains the earlier text.
 1. Accumulate subsequent text and edit the follow-up message with `context.Api.Conversations.UpdateActivityAsync()`, using the conversation ID and the follow-up message ID. Pace these edits in seconds, for example every three seconds, rather than sending an update for each token.
 1. When generation ends, send a final update with all remaining continuation text. If no handoff was needed, finalize the stream instead.
 
-`FinalizeResponseAsync()` doesn't return the finalized message or expose its ID, so this pattern uses a separate follow-up message. `context.SendAsync()` always creates a new activity, even if the supplied activity contains an ID; use `UpdateActivityAsync()` to edit the follow-up.
+`FinalizeResponseAsync()` doesn't return the finalized message or expose its ID, so this pattern uses a separate follow-up message. The reply or send method always creates a new activity, even if the supplied activity contains an ID; use `UpdateActivityAsync()` to edit the follow-up.
 
-The response from `context.SendAsync()` and its `Id` can be null. Without a message ID, the continuation can't be edited. Don't send another follow-up merely because the ID is missing.
+The returned response and its `Id` can be null. Without a message ID, the continuation can't be edited. Don't send another follow-up merely because the ID is missing.
 
 Ordinary activity updates aren't subject to the streaming time limit, but they remain subject to normal activity throttling. Check `writer.TimedOut` to detect whether the stream exceeded its window before the handoff.
 
@@ -289,9 +289,9 @@ A stream needs response text or an informative update to create its message. If 
 > [!NOTE]
 > Stream placement is available starting in Teams SDK version 2.3.0. The stream placement APIs are in preview and may change.
 
-A stream that answers an eligible top-level chat message starts a thread under that message by default, the same place the context-level reply method answers with the default reply mode. In a channel, a stream goes in the thread of the user's message. If the first request returns `404` in a channel, the SDK sends it through the legacy channel threading endpoint, keeping the stream in the thread. When the user's message is already in a thread, the stream goes in that thread. When threading isn't supported or the required reply chain information isn't available, for example in a meeting, the stream goes to the same conversation as the incoming activity. The app's reply mode controls only the context-level reply method, not streams. You choose placement per stream when you create it, and there's no app-level stream placement setting. For more information about threads, see [Use threads in channels and one-on-one agent chats](how-to/conversations/agent-chat-threads.md).
+A stream that answers an eligible top-level chat message starts a thread under that message by default, the same place the context-level reply method answers with the default reply mode. In earlier versions, the stream stayed at the top level, so after you upgrade, streamed answers to top-level chat messages appear in a thread. In a channel, a stream goes in the thread of the user's message. If the first request returns `404` in a channel, the SDK sends it through the legacy channel threading endpoint, keeping the stream in the thread. When the user's message is already in a thread, the stream goes in that thread. When threading isn't supported or the required reply chain information isn't available, for example in a meeting, the stream goes to the same conversation as the incoming activity. The app's reply mode controls only the context-level reply method, not streams. You choose placement per stream when you create it, and there's no app-level stream placement setting. For more information about threads, see [Use threads in channels and one-on-one agent chats](how-to/conversations/agent-chat-threads.md).
 
-To keep a stream at the level of the user's message instead, create a separate stream with the match-level placement. A created stream is independent of the default stream and of other created streams, and your code closes it. Everything sent on a stream lands where the stream lands, including Adaptive Cards and other attachments on the final message.
+To keep a stream at the level of the user's message instead, create a separate stream with the match-level placement. A created stream is independent of the default stream and of other created streams, and your code closes it. A created stream that your code doesn't close is left to the service's streaming timeout. Everything sent on a stream lands where the stream lands, including Adaptive Cards and other attachments on the final message.
 
 ::: zone pivot="teams-sdk-csharp"
 
@@ -374,9 +374,10 @@ teams.OnMessage(async (context, cancellationToken) =>
         thread.AppendResponseAsync("The detailed answer streams in the thread.", cancellationToken),
         topLevel.AppendResponseAsync("The summary streams at the level of the user's message.", cancellationToken));
 
-    await Task.WhenAll(
-        thread.FinalizeResponseAsync(cancellationToken: cancellationToken),
-        topLevel.FinalizeResponseAsync(cancellationToken: cancellationToken));
+    // Finals are spaced because the service can throttle simultaneous finalization in one conversation.
+    await thread.FinalizeResponseAsync(cancellationToken: cancellationToken);
+    await Task.Delay(1000, cancellationToken);
+    await topLevel.FinalizeResponseAsync(cancellationToken: cancellationToken);
 });
 ```
 
@@ -394,6 +395,7 @@ app.on('message', async ({ stream }) => {
   stream.emit('The detailed answer streams in the thread.');
   topLevel.emit("The summary streams at the level of the user's message.");
 
+  // The service can throttle streams that send or finish simultaneously in the same conversation.
   await Promise.all([stream.close(), topLevel.close()]);
 });
 ```
@@ -413,6 +415,7 @@ async def handle_message(ctx: ActivityContext[MessageActivity]):
     ctx.stream.emit("The detailed answer streams in the thread.")
     top_level.emit("The summary streams at the level of the user's message.")
 
+    # The service can throttle streams that send or finish simultaneously in the same conversation.
     await asyncio.gather(ctx.stream.close(), top_level.close())
 ```
 
@@ -484,9 +487,9 @@ await answer.close()
 
 In TypeScript and Python, when the service rejects the request that starts the streamed response, for example with a not-allowed `403` or a plan conflict, the error is surfaced by awaiting `close()`, not by the synchronous `emit()` call. A `400` or `403` rejection, or a plan conflict, stops further attempts. After other failures, such as a network error or a `404`, `429`, or `5xx` response, the next `emit()` or `update()` tries again. After one of those other failures, if the stream still hasn't started when you call `close()`, `close()` makes one final attempt and throws the latest error if that attempt fails.
 
-If you don't close the default stream yourself, the SDK closes it after your handler returns. If that close throws, the error goes to the app's error event, the turn fails, and Teams might redeliver the message. To handle the rejection yourself, close the default stream in your handler and catch the error, or create a stream with the match-level placement instead. This doesn't apply to streams you create with `create()`, which the SDK never closes for you, so their errors surface only where you await `close()`.
+In TypeScript and Python, if you don't close the default stream yourself, the SDK closes it after your handler returns. If that close throws, the error goes to the app's error event, the turn fails, and Teams might redeliver the message. To handle the rejection yourself, close the default stream in your handler and catch the error, or create a stream with the match-level placement instead. This doesn't apply to streams you create with `create()`, which the SDK never closes for you, so their errors surface only where you await `close()`.
 
-In C#, the awaited writer call that sends that request throws on rejection. In a chat, the SDK doesn't automatically resend a rejected streamed response at the top level.
+In C#, the awaited writer call that sends that request throws on rejection. If you don't catch the exception, the turn fails, and Teams might redeliver the message. To handle the rejection, catch the exception from the writer call, or create the writer with the match-level placement instead. In a chat, the SDK doesn't automatically resend a rejected streamed response at the top level.
 
 ::: zone pivot="teams-sdk-typescript"
 
